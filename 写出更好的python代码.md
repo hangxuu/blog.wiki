@@ -71,3 +71,36 @@ def add_suffix(city_or_prov, utype):
 _if语句中修改变量后不要直接返回，而是统一赋给一个变量，在函数末尾进行返回。_
 
 提出这个建议的原因是，一层if的话，我们往往能够记得写相应的else，可一旦if嵌套超过一层，我们就很容易忽略写对应的else子句。此时应该使用单一return语句，而不要在各个分支内分别return。
+
+### 3，不要滥用try/except块
+我看过很多人写的代码，一进函数体就try，然后在函数末尾except，或者稍微好点，只把一大部分而不是全部代码包到try/except块里。
+大概类似这样：
+```python
+def run(example_list):
+    try:
+        item = example_list[0]
+        item += 1
+        # code to process item and other codes
+        ...
+        ...
+    except Exception as e:
+        logger.error(e)
+```
+这样程序跑起来基本上不会崩，但同时也失去了异常处理的意义。很多人只要程序正常结束了，就不会去看日志。更何况多进程的程序一旦跑起来日志基本上就乱的不能看了，所以即使去看日志，想找到error也是难上加难。
+
+那么应该怎么做呢？
+
+“尽早暴露错误”原则，如果程序要崩溃，那就让它尽早崩溃，然后修改bug，提高质量。具体到代码中，还是以上面例子为例：
+```python
+def run(example_list):
+    try:
+        item = example_list[0]
+    except Exception as e:
+        logger.error(e)
+    else:
+        item += 1
+        # code to process item and other codes
+        ...
+        ...
+```
+把确定不会出错的代码转移至else子句。try中只放可能会引发异常的语句。这样，当错误发生时，就能更快的定位到错误的位置。特别是try里面有多条可能会引发异常的语句时（上例只写了一条），应该把它们分开，使每个try中只含一条可能会引发异常的语句。
