@@ -104,3 +104,33 @@ def run(example_list):
         ...
 ```
 把确定不会出错的代码转移至else子句。try中只放可能会引发异常的语句。这样，当错误发生时，就能更快的定位到错误的位置。特别是try里面有多条可能会引发异常的语句时（上例只写了一条），应该把它们分开，使每个try中只含一条可能会引发异常的语句。
+
+### 4，避免使用迭代器做参数
+``` python
+def get_beta(training_data):
+    xs = [x for (x, _) in training_data]
+    ys = [y for (_, y) in training_data]
+    mean_x = sum(xs) / len(xs)
+    mean_y = sum(ys) / len(ys)
+    ...
+    ...
+```
+以上面代码为例，上一步是：``training_data = zip(size, price)`` 生成的training_data，所以training_data是一个迭代器，运行这个函数会导致ZeroDivisionError错误，因为迭代器在第一个列表推导式那已经耗尽了。所以ys是一个空列表。。。
+
+这类错误一般不好排查，因为它不报错！（这里报错是因为除零了，可如果不除零呢？程序就会输出奇怪的结果）所以最好的方法就是不用迭代器做参数。改用可迭代的容器类型（如list）。
+
+_只需自己的类把__iter__方法实现为生成器，该类就成了一个可迭代的容器类。_
+
+修改上面函数，使其接受一个可迭代的容器类为参数，如果参数是迭代器，则抛出TypeError异常。
+``` python
+def get_beta(training_data):
+    if iter(training_data) is iter(training_data):
+        raise TypeError("Must supply a container")
+    xs = [x for (x, _) in training_data]
+    ys = [y for (_, y) in training_data]
+    mean_x = sum(xs) / len(xs)
+    mean_y = sum(ys) / len(ys)
+    ...
+    ...
+```
+这样，如果程序抛出TypeError，则可以使用``data = list(training_data)``制作一份列表，以供后面多次迭代使用。或者可以直接修改参数为可迭代的容器类型。
