@@ -134,3 +134,42 @@ def get_beta(training_data):
     ...
 ```
 这样，如果程序抛出TypeError，则可以使用``data = list(training_data)``制作一份列表，以供后面多次迭代使用。或者可以直接修改参数为可迭代的容器类型。
+
+### 5，不要在程序中使用文件相对路径
+这个例子可能不是很好帖，先说结论。**在函数调用的过程中，当前路径.代表的是被执行的脚本文件的所在路径**。也就是说，执行不同的脚本文件，对同一相对路径的解析会出现不同的结果！！
+
+项目的目录树如下图，同级目录已用相同颜色标出。
+
+![目录树](https://github.com/hangxuu/blog/blob/master/path_1.png)
+
+E:\test_dir\test_path\codes\read_file.py 文件如下：
+``` python
+import os
+
+file_path = '../data/hello.txt'
+print(os.path.abspath(file_path))
+with open(file_path, 'r') as f:
+    for line in f:
+        print(line)
+```
+我在这个脚本中使用了文件相对路径。
+
+直接运行这个脚本，``print(os.path.abspath(file_path))`` 的输出是 ``E:\test_dir\test_path\data\hello.txt``。
+
+运行 ``E:\test_dir\a_test_file.py``文件（该文件只有一句``from test_path.codes import read_file``），``print(os.path.abspath(file_path))`` 的输出是 ``E:\data\hello.txt``。
+
+可见，相对路径的解析会根据执行脚本的不同而不同。如上例，程序自然会报 ``FileNotFoundError``，但如果你的项目所有使用这个相对路径的脚本都在同一目录下，或者运气好目录的深度相同，那就不会报错，而会成为一个隐形的bug。
+
+解决方法：
+修改 E:\test_dir\test_path\codes\read_file.py 文件如下：
+``` python
+import os
+
+file_abs_path = os.path.abspath(__file__)
+file_path = os.path.join(os.path.dirname(os.path.dirname(file_abs_path)), 'data', 'hello.txt')
+print(file_path)
+with open(file_path, 'r') as f:
+    for line in f:
+        print(line)
+```
+``file_abs_path = os.path.abspath(__file__)`` 会得到当前脚本（该行程序所在脚本）的绝对路径，然后用 ``os`` 模块提供的方法一步步去寻找所需文件。这样虽然写起来是麻烦了一些。但可以解决路径解析问题，而且还做到了跨平台兼容。
